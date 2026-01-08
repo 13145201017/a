@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>自然美景</title>
+    <!-- 移除jQuery依赖，使用原生JavaScript -->
+    <style>
+        /* 优化后的CSS - 精简版本 */
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:linear-gradient(135deg,#87ceeb,#98fb98);min-height:100vh}
+        .total-container{width:95%;max-width:1200px;margin:20px auto;display:flex;flex-direction:column;gap:20px}
+        
+        /* 天气模块 */
+        .top-banner{background:rgba(255,255,255,0.95);border-radius:15px;padding:20px;box-shadow:0 4px 12px rgba(0,0,0,0.1);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center}
+        .time-section{display:flex;flex-direction:column;gap:8px}
+        #current-time{font-size:2.2rem;font-weight:bold;color:#2c3e50}
+        #current-date{font-size:1rem;color:#7f8c8d}
+        .realtime-weather{display:flex;align-items:center;gap:15px;font-size:1rem}
+        .weather-text-icon{font-size:2rem;color:#27ae60;width:60px;text-align:center}
+        .weather-main{font-weight:600;color:#2c3e50}
+        .weather-meta{font-size:0.9rem;color:#7f8c8d;display:flex;flex-wrap:wrap;gap:10px}
+        
+        /* 横幅模块 */
+        .banner-container{position:relative;width:100%;height:180px;overflow:hidden;border-radius:12px;cursor:grab}
+        .banner-wrapper{display:flex;flex-direction:column;position:absolute;top:0;left:0;width:100%;height:500%;transition:transform 0.5s ease}
+        .banner-item{height:20%;flex-shrink:0;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+        .banner-item img{width:100%;height:100%;object-fit:cover}
+        .banner-mask{position:absolute;top:0;left:0;width:100%;height:100%;background:linear-gradient(to bottom,rgba(0,0,0,0.3),rgba(0,0,0,0.1));pointer-events:none}
+        .banner-indicators{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:10}
+        .indicator{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,0.6);cursor:pointer;transition:all 0.3s ease}
+        .indicator.active{background:#0066cc;transform:scale(1.2)}
+        .banner-title{position:absolute;bottom:20px;left:0;width:100%;text-align:center;color:white;font-size:1.1rem;font-weight:bold;text-shadow:1px 1px 3px rgba(0,0,0,0.7);z-index:3;padding:0 10px}
+        
+        /* 导航模块 */
+        .nav-menu-container{display:flex;width:100%;height:360px;border-radius:12px;background:rgba(255,255,255,0.95);box-shadow:0 4px 12px rgba(0,0,0,0.1);overflow:hidden}
+        .nav-left-panel{flex:1;padding:20px;background:linear-gradient(135deg,rgba(136,181,174,0.1),rgba(136,181,174,0.2));border-radius:12px 0 0 12px}
+        .nav-left-panel h2{margin:0 0 20px 0;color:#88b5ae;font-size:1.5rem;text-align:center}
+        .nav-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:12px}
+        .nav-item{padding:12px 15px;background:rgba(255,255,255,0.9);border-radius:8px;text-align:center;color:#2c3e50;transition:all 0.3s ease;cursor:pointer;box-shadow:0 2px 4px rgba(0,0,0,0.05)}
+        .nav-item:hover,.nav-item.active{background:rgba(136,181,174,0.25);transform:translateX(5px);border-color:#88b5ae}
+        .nav-item.active{background:rgba(136,181,174,0.3);color:#fff;font-weight:600}
+        
+        .nav-right-panel{flex:1.5;background:#f8f8f8;border-radius:0 12px 12px 0;padding:20px;overflow-y:auto}
+        .nav-right-panel h3{margin:0 0 15px 0;color:#2c3e50;font-size:1.3rem;text-align:center}
+        .content-wrapper{display:flex;flex-direction:column;gap:12px}
+        .content-item{padding:12px;background:rgba(255,255,255,0.9);border-radius:6px;border-left:3px solid #88b5ae;transition:all 0.3s ease}
+        .content-item:hover{transform:translateY(-2px);box-shadow:0 3px 8px rgba(0,0,0,0.1)}
+        .content-item h4{margin:0 0 6px 0;color:#2c3e50;font-size:1.1rem}
+        .content-item p{margin:0;color:#666;font-size:0.9rem;line-height:1.4}
+        
+        /* 新闻模块 */
+        .nature-news-container{background:rgba(255,255,255,0.95);border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,0.1)}
+        .news-header{display:flex;gap:15px;padding:15px 20px 0;border-bottom:1px solid #eee}
+        .news-tab{padding:10px 20px;color:#666;cursor:pointer;border-bottom:2px solid transparent}
+        .news-tab:hover{color:#2c3e50}
+        .news-tab.active{color:#88b5ae;border-bottom-color:#88b5ae}
+        .news-content{display:flex;padding:20px;gap:20px}
+        .news-left,.news-right{flex:1;display:flex;flex-direction:column;gap:15px}
+        .news-card{background:rgba(255,255,255,0.9);border-radius:8px;padding:15px;transition:all 0.3s ease;box-shadow:0 2px 6px rgba(0,0,0,0.05)}
+        .news-card:hover{transform:translateY(-3px);box-shadow:0 4px 12px rgba(0,0,0,0.1)}
+        .news-card h4{margin:0 0 8px 0;color:#2c3e50;font-size:1.1rem}
+        .news-card p{margin:0;color:#666;font-size:0.9rem;line-height:1.5}
+        .news-date{margin-top:8px;color:#999;font-size:0.8rem}
+        
+        /* 极地新闻 */
+        .news-bar{background:rgba(255,255,255,0.9);border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,0.1)}
+        .content-main{display:flex;padding:15px;gap:15px}
+        .text-area-left,.right-mix-box{flex:1;padding:12px;border-radius:6px;background:linear-gradient(135deg,rgba(129,212,250,0.05),rgba(129,212,250,0.1));transition:all 0.3s ease}
+        .text-area-left:hover,.right-mix-box:hover{transform:scale(1.01)}
+        
+        .img-area-in-box{flex:0.8;display:flex;flex-direction:column;gap:12px}
+        .img-item{display:flex;flex-direction:column;align-items:center;color:#01579b;transition:transform 0.2s ease;background:white;padding:8px;border-radius:6px;box-shadow:0 2px 4px rgba(0,0,0,0.05)}
+        .right-custom-img{width:100%;height:120px;object-fit:cover;border-radius:4px;margin-bottom:5px}
+        .img-item:hover{transform:translateY(-3px)}
+        
+        .text-line{color:#01579b;font-size:13px;line-height:1.5;padding:6px 8px;background:white;border-radius:4px;margin-bottom:4px;transition:all 0.2s ease}
+        .text-line:hover{color:#0288d1;background:rgba(129,212,250,0.1);transform:translateX(3px)}
+        .text-line::before{content:attr(data-num);font-weight:bold;margin-right:8px;color:#0288d1}
+        
+        .text-area-in-box{flex:1;display:flex;flex-direction:column;gap:8px}
+        
+        /* 响应式 */
+        @media(max-width:992px){
+            .nav-menu-container,.news-content,.content-main{flex-direction:column}
+            .nav-right-panel{height:300px}
+            .news-left,.news-right{width:100%}
+        }
+        @media(max-width:768px){
+            .top-banner{flex-direction:column;gap:15px;text-align:center}
+            #current-time{font-size:1.8rem}
+            .banner-container{height:150px}
+            .banner-title{font-size:1rem;bottom:15px}
+            .img-area-in-box{flex-direction:row;flex-wrap:wrap}
+            .img-item{width:48%}
+            .news-header{flex-wrap:wrap;padding:10px 15px 0}
+            .news-tab{padding:8px 15px;font-size:0.9rem}
+        }
+        @media(max-width:480px){
+            .banner-container{height:120px}
+            .nav-menu-container{height:auto}
+            .img-item{width:100%}
+            .news-content{padding:15px}
+        }
+    </style>
+</head>
+<body>
+    <div class="total-container">
+        <!-- 模块1：天气时间 -->
+        <div class="top-banner">
+            <div class="time-section">
+                <h1 id="current-time">12:00:00</h1>
+                <p id="current-date">2025年12月09日 星期二</p>
+            </div>
+            <div class="realtime-weather">
+                <span id="realtime-icon" class="weather-text-icon">雾</span>
+                <div class="weather-detail">
+                    <div class="weather-main">
+                        <span id="realtime-condition">雾转阴</span>
+                        <span id="realtime-temp">11.4℃</span>
+                    </div>
+                    <div class="weather-meta">
+                        <span>体感：<span id="realtime-feels">11.5℃</span></span>
+                        <span>湿度：<span id="realtime-humidity">100%</span></span>
+                        <span>风向：<span id="realtime-wind">西南风 微风</span></span>
+                        <span>气压：<span id="realtime-pressure">976.9hPa</span></span>
+                        <span>空气质量：<span id="realtime-aqi">轻度污染(109)</span></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 模块2：横幅 -->
+        <div class="banner-container" id="bannerContainer">
+            <div class="banner-wrapper" id="bannerWrapper">
+                <div class="banner-item">
+                    <img src="jj.jpg" alt="暮春" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iIzRhOTBlMiI+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjQiIGZpbGw9IndoaXRlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkeT0iLjNlbSI+5rGX5pyI55qE6ICB5YWsPC90ZXh0Pjwvc3ZnPg=='">
+                    <div class="banner-mask"></div>
+                    <div class="banner-title">暮春时节，万物复苏</div>
+                </div>
+                <div class="banner-item">
+                    <img src="ll.jpg" alt="繁花" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iIzUwZTNjMiI+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjQiIGZpbGw9IndoaXRlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkeT0iLjNlbSI+57WQ6Iqx5pifPC90ZXh0Pjwvc3ZnPg=='">
+                    <div class="banner-mask"></div>
+                    <div class="banner-title">繁花似锦，美不胜收</div>
+                </div>
+                <div class="banner-item">
+                    <img src="cc.jpg" alt="秋色" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iI2ZmOGMwMCI+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjQiIGZpbGw9IndoaXRlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkeT0iLjNlbSI+55m96Imy5ZC4PC90ZXh0Pjwvc3ZnPg=='">
+                    <div class="banner-mask"></div>
+                    <div class="banner-title">秋色宜人，层林尽染</div>
+                </div>
+                <div class="banner-item">
+                    <img src="mm.jpg" alt="晚霞" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iI2ZmNmI4YiI+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjQiIGZpbGw9IndoaXRlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkeT0iLjNlbSI+6Zuq55Sc6ZW2PC90ZXh0Pjwvc3ZnPg=='">
+                    <div class="banner-mask"></div>
+                    <div class="banner-title">绚丽晚霞，天空画卷</div>
+                </div>
+                <div class="banner-item">
+                    <img src="hh.jpg" alt="星空" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iIzJjM2U1MCI+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjQiIGZpbGw9IndoaXRlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkeT0iLjNlbSI+6Zuq6Ziz6ZW2PC90ZXh0Pjwvc3ZnPg=='">
+                    <div class="banner-mask"></div>
+                    <div class="banner-title">璀璨星空，梦幻之夜</div>
+                </div>
+            </div>
+            <div class="banner-indicators" id="bannerIndicators"></div>
+        </div>
+
+        <!-- 模块3：导航菜单 -->
+        <div class="nav-menu-container">
+            <div class="nav-left-panel">
+                <h2>自然景观分类</h2>
+                <ul class="nav-list">
+                    <li class="nav-item active" data-target="mountain">🏔️ 山脉景观</li>
+                    <li class="nav-item" data-target="water">💧 水域风光</li>
+                    <li class="nav-item" data-target="forest">🌲 森林生态</li>
+                    <li class="nav-item" data-target="grassland">🌿 草原牧场</li>
+                    <li class="nav-item" data-target="desert">🏜️ 沙漠奇观</li>
+                    <li class="nav-item" data-target="coast">🌊 海岸风景</li>
+                </ul>
+            </div>
+            <div class="nav-right-panel">
+                <h3 id="content-title">山脉景观</h3>
+                <div class="content-wrapper" id="content-wrapper"></div>
+            </div>
+        </div>
+
+        <!-- 模块4：自然新闻 -->
+        <div class="nature-news-container">
+            <div class="news-header">
+                <div class="news-tab active" data-tab="recent">最新动态</div>
+                <div class="news-tab" data-tab="popular">热门推荐</div>
+                <div class="news-tab" data-tab="scientific">科学发现</div>
+            </div>
+            <div class="news-content">
+                <div class="news-left"></div>
+                <div class="news-right"></div>
+            </div>
+        </div>
+
+       
+
+    <script>
+        // 性能优化：延迟加载、事件节流、减少重绘
+        document.addEventListener('DOMContentLoaded', function() {
+            // 1. 天气时间功能
+            const realtimeData = {
+                iconText: '晴',
+                condition: '雾转阴',
+                temp: '8.4℃',
+                feels: '10.5℃',
+                humidity: '100%',
+                wind: '西南风 微风',
+                pressure: '976.9hPa',
+                aqi: '轻度污染(109)'
+            };
+            
+            function updateTime() {
+                const now = new Date();
+                const hours = now.getHours().toString().padStart(2, '0');
+                const minutes = now.getMinutes().toString().padStart(2, '0');
+                const seconds = now.getSeconds().toString().padStart(2, '0');
+                document.getElementById('current-time').textContent = `${hours}:${minutes}:${seconds}`;
+            }
+            
+            // 立即渲染一次
+            updateTime();
+            setInterval(updateTime, 1000);
+            
+            // 渲染天气数据（使用模板字符串减少DOM操作）
+            const weatherHTML = `
+                <span id="realtime-icon" class="weather-text-icon">${realtimeData.iconText}</span>
+                <div class="weather-detail">
+                    <div class="weather-main">
+                        <span id="realtime-condition">${realtimeData.condition}</span>
+                        <span id="realtime-temp">${realtimeData.temp}</span>
+                    </div>
+                    <div class="weather-meta">
+                        <span>体感：<span id="realtime-feels">${realtimeData.feels}</span></span>
+                        <span>湿度：<span id="realtime-humidity">${realtimeData.humidity}</span></span>
+                        <span>风向：<span id="realtime-wind">${realtimeData.wind}</span></span>
+                        <span>气压：<span id="realtime-pressure">${realtimeData.pressure}</span></span>
+                        <span>空气质量：<span id="realtime-aqi">${realtimeData.aqi}</span></span>
+                    </div>
+                </div>
+            `;
+            document.querySelector('.realtime-weather').innerHTML = weatherHTML;
+
+            // 2. 横幅滑动控制（原生JavaScript，移除jQuery依赖）
+            const bannerContainer = document.getElementById('bannerContainer');
+            const bannerWrapper = document.getElementById('bannerWrapper');
+            const totalBanner = 5;
+            let currentIndex = 0;
+            let autoTimer;
+            let isAnimating = false;
+            let touchStartY = 0;
+            let touchMoveY = 0;
+
+            // 创建指示器
+            const indicatorsContainer = document.getElementById('bannerIndicators');
+            for(let i = 0; i < totalBanner; i++){
+                const dot = document.createElement('div');
+                dot.className = 'indicator';
+                dot.dataset.index = i;
+                if(i === 0) dot.classList.add('active');
+                dot.addEventListener('click', () => !isAnimating && goToSlide(i));
+                indicatorsContainer.appendChild(dot);
+            }
+            const indicators = document.querySelectorAll('.indicator');
+
+            function goToSlide(index){
+                if (isAnimating) return;
+                isAnimating = true;
+                currentIndex = index;
+                const offset = index * 20;
+                bannerWrapper.style.transform = `translateY(-${offset}%)`;
+                indicators.forEach((d, i) => d.classList.toggle('active', index === i));
+                
+                setTimeout(() => isAnimating = false, 500);
+            }
+            
+            function nextSlide(){
+                goToSlide((currentIndex + 1) % totalBanner);
+            }
+            
+            function startAuto(){
+                autoTimer = setInterval(nextSlide, 3000);
+            }
+            
+            function stopAuto(){
+                clearInterval(autoTimer);
+            }
+            
+            startAuto();
+            
+            // 事件绑定
+            bannerContainer.addEventListener('mouseenter', stopAuto);
+            bannerContainer.addEventListener('mouseleave', startAuto);
+            
+            // 节流滚动事件
+            let wheelTimeout;
+            bannerContainer.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                if (isAnimating) return;
+                
+                clearTimeout(wheelTimeout);
+                wheelTimeout = setTimeout(() => {
+                    stopAuto();
+                    e.deltaY > 0 ? nextSlide() : goToSlide((currentIndex - 1 + totalBanner) % totalBanner);
+                    setTimeout(startAuto, 1000);
+                }, 100);
+            });
+
+            // 触摸事件
+            bannerContainer.addEventListener('touchstart', (e) => {
+                touchStartY = e.touches[0].clientY;
+                stopAuto();
+            }, {passive: true});
+            
+            bannerContainer.addEventListener('touchmove', (e) => {
+                touchMoveY = e.touches[0].clientY;
+            }, {passive: true});
+            
+            bannerContainer.addEventListener('touchend', () => {
+                const diff = touchStartY - touchMoveY;
+                if (Math.abs(diff) > 50) {
+                    diff > 0 ? nextSlide() : goToSlide((currentIndex - 1 + totalBanner) % totalBanner);
+                }
+                setTimeout(startAuto, 1000);
+            });
+
+            // 3. 导航菜单数据（精简版）
+            const contents = {
+                mountain: {
+                    title: '山脉景观',
+                    items: [
+                        {title: '喜马拉雅山脉', desc: '世界最高山脉，拥有珠穆朗玛峰等众多高峰。'},
+                        {title: '阿尔卑斯山脉', desc: '欧洲著名的山脉，冬季滑雪胜地，夏季徒步天堂。'},
+                        {title: '落基山脉', desc: '北美洲的脊梁，壮丽的山峰、冰川和湖泊。'},
+                        {title: '黄山', desc: '以奇松、怪石、云海、温泉四绝著称。'},
+                        {title: '富士山', desc: '日本最高峰，象征日本的国家形象。'}
+                    ]
+                },
+                water: {
+                    title: '水域风光',
+                    items: [
+                        {title: '九寨沟', desc: '以翠海、叠瀑、彩林、雪峰著称。'},
+                        {title: '尼亚加拉大瀑布', desc: '世界第一大跨国瀑布，气势磅礴。'},
+                        {title: '贝加尔湖', desc: '世界最深、最古老的淡水湖。'},
+                        {title: '亚马逊河', desc: '世界流量最大的河流。'}
+                    ]
+                },
+                forest: {
+                    title: '森林生态',
+                    items: [
+                        {title: '亚马逊雨林', desc: '地球上最大的热带雨林，被称为地球之肺。'},
+                        {title: '张家界国家森林公园', desc: '以奇特的砂岩峰林地貌著称。'},
+                        {title: '黑森林', desc: '德国最大的森林山脉，风景优美。'}
+                    ]
+                },
+                grassland: {
+                    title: '草原牧场',
+                    items: [
+                        {title: '呼伦贝尔大草原', desc: '世界四大草原之一，牧草优良。'},
+                        {title: '潘帕斯草原', desc: '南美洲面积最大的草原。'},
+                        {title: '非洲稀树草原', desc: '野生动物大迁徙的主要场所。'}
+                    ]
+                },
+                desert: {
+                    title: '沙漠奇观',
+                    items: [
+                        {title: '撒哈拉沙漠', desc: '世界上最大的热带沙漠。'},
+                        {title: '塔克拉玛干沙漠', desc: '中国最大的沙漠。'},
+                        {title: '敦煌鸣沙山', desc: '以鸣沙现象著称。'}
+                    ]
+                },
+                coast: {
+                    title: '海岸风景',
+                    items: [
+                        {title: '大堡礁', desc: '世界上最大的珊瑚礁系统。'},
+                        {title: '加州一号公路', desc: '沿太平洋海岸线修建的公路。'},
+                        {title: '挪威峡湾', desc: '冰川侵蚀形成的独特地貌。'}
+                    ]
+                }
+            };
+
+            // 新闻数据（精简版）
+            const newsContents = {
+                recent: [
+                    {title: '国家公园保护成效显著', desc: '我国大力推进国家公园体系建设，生态保护取得显著成效。', date: '2025-11-28'},
+                    {title: '全球变暖对冰川影响加剧', desc: '最新研究表明，全球变暖导致冰川融化速度加快。', date: '2025-11-25'},
+                    {title: '春季候鸟迁徙开始', desc: '春季候鸟迁徙季正式拉开帷幕，自然保护区加强监测。', date: '2025-11-22'}
+                ],
+                popular: [
+                    {title: '十大最美国家公园评选', desc: '年度十大最美国家公园榜单出炉，优胜美地、九寨沟等上榜。', date: '2025-11-30'},
+                    {title: '星空摄影大赛结果公布', desc: '年度星空摄影大赛获奖作品揭晓，记录壮丽的星空景观。', date: '2025-11-27'},
+                    {title: '最佳徒步路线推荐', desc: '户外专家推荐的年度最佳徒步路线，涵盖多种自然景观。', date: '2025-11-24'}
+                ],
+                scientific: [
+                    {title: '新物种在雨林中发现', desc: '科学家在亚马逊雨林发现多种新物种，丰富生物多样性研究。', date: '2025-11-29'},
+                    {title: '气候变化影响生态平衡', desc: '气候变化正在改变多个生态系统的平衡。', date: '2025-11-26'},
+                    {title: '海洋酸化研究新进展', desc: '海洋酸化对珊瑚礁影响研究取得重要进展。', date: '2025-11-23'}
+                ]
+            };
+
+            // 初始化导航内容
+            function updateContent(target) {
+                const content = contents[target];
+                if (content) {
+                    document.getElementById('content-title').textContent = content.title;
+                    const wrapper = document.getElementById('content-wrapper');
+                    wrapper.innerHTML = content.items.map(item => 
+                        `<div class="content-item">
+                            <h4>${item.title}</h4>
+                            <p>${item.desc}</p>
+                        </div>`
+                    ).join('');
+                }
+            }
+
+            // 初始化新闻内容
+            function updateNews(tabType) {
+                const newsItems = newsContents[tabType];
+                if (newsItems) {
+                    const newsLeft = document.querySelector('.news-left');
+                    const newsRight = document.querySelector('.news-right');
+                    
+                    let leftHTML = '', rightHTML = '';
+                    newsItems.forEach((item, index) => {
+                        const card = `<div class="news-card">
+                            <h4>${item.title}</h4>
+                            <p>${item.desc}</p>
+                            <div class="news-date">${item.date}</div>
+                        </div>`;
+                        
+                        if (index % 2 === 0) {
+                            leftHTML += card;
+                        } else {
+                            rightHTML += card;
+                        }
+                    });
+                    
+                    newsLeft.innerHTML = leftHTML;
+                    newsRight.innerHTML = rightHTML;
+                }
+            }
+
+            // 事件委托处理导航点击
+            document.addEventListener('click', function(e) {
+                // 导航菜单点击
+                if (e.target.classList.contains('nav-item')) {
+                    document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+                    e.target.classList.add('active');
+                    updateContent(e.target.dataset.target);
+                }
+                
+                // 新闻标签点击
+                if (e.target.classList.contains('news-tab')) {
+                    document.querySelectorAll('.news-tab').forEach(tab => tab.classList.remove('active'));
+                    e.target.classList.add('active');
+                    updateNews(e.target.dataset.tab);
+                }
+            });
+
+            // 初始化默认内容
+            updateContent('mountain');
+            updateNews('recent');
+            
+            // 性能优化：延迟加载图片
+            function lazyLoadImages() {
+                const images = document.querySelectorAll('img');
+                const observer = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            const img = entry.target;
+                            img.src = img.dataset.src || img.src;
+                            observer.unobserve(img);
+                        }
+                    });
+                }, { rootMargin: '50px' });
+                
+                images.forEach(img => observer.observe(img));
+            }
+            
+            // 延迟执行图片懒加载
+            setTimeout(lazyLoadImages, 100);
+        });
+    </script>
+</body>
+</html>
